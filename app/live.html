@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prédiction des tendances et de l'engagement sur les réseaux sociaux : Facebook</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #fff; --text: #16181d; --muted: #6b7280; --line: #e3e5e9;
+    --accent: #2563eb; --accent-soft: #e8efff; --viral: #e11d48; --viral-soft: #ffe4e9;
+    --calm: #475569; --calm-soft: #eef1f5; --good: #059669; --warn: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a21; --text: #e8eaee; --muted: #9aa3b2; --line: #2a2f3a;
+      --accent: #60a5fa; --accent-soft: #1b2a44; --viral: #fb7185; --viral-soft: #3a1620;
+      --calm: #a3adbd; --calm-soft: #1f2430; --good: #34d399; --warn: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 24px 32px; }
+  h1 { margin: 0 0 16px; font-size: 21px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .wrap { padding: 16px; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  textarea { width: 100%; min-height: 200px; resize: vertical; font: inherit; font-size: 17px; line-height: 1.6;
+             color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+             padding: 14px; unicode-bidi: plaintext; }
+  textarea:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .count { text-align: right; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .field { margin-top: 16px; }
+  .label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px;
+           color: var(--muted); margin-bottom: 6px; gap: 8px; }
+  .label b { color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+  /* calendrier toujours visible */
+  .cal { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--bg); }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .cal-head b { font-size: 15px; text-transform: capitalize; }
+  .cal-head button { font: inherit; font-size: 18px; width: 34px; height: 34px; border-radius: 8px; cursor: pointer;
+                     color: var(--text); background: var(--panel); border: 1px solid var(--line); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .cal-grid .wd { font-size: 11.5px; color: var(--muted); padding: 2px 0 4px; }
+  .cal-grid button { font: inherit; font-size: 14px; padding: 6px 0; border-radius: 8px; cursor: pointer;
+                     color: var(--text); background: transparent; border: 1px solid transparent; font-variant-numeric: tabular-nums; }
+  .cal-grid button:hover { background: var(--panel); border-color: var(--line); }
+  .cal-grid button.out { color: var(--muted); opacity: .45; }
+  .cal-grid button.today { border-color: var(--accent); }
+  .cal-grid button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+  /* résultat */
+  .verdict { border-radius: 12px; padding: 16px; text-align: center; background: var(--calm-soft); color: var(--calm);
+             transition: background .25s, color .25s; }
+  .verdict.viral { background: var(--viral-soft); color: var(--viral); }
+  .verdict .big { font-size: 30px; font-weight: 700; }
+  .verdict .sub { font-size: 13.5px; }
+  .bar { height: 8px; background: rgba(127,127,127,.2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: currentColor; transition: width .25s; }
+
+  .hourbox { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 8px; }
+  .hourbox .label { margin-bottom: 2px; }
+  .hourbox .label .right { display: flex; align-items: baseline; gap: 8px; }
+  .tag { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--good); color: var(--good); }
+  .tag.warn { border-color: var(--warn); color: var(--warn); }
+  .linkbtn { font: inherit; font-size: 12px; color: var(--accent); background: none; border: none; cursor: pointer; padding: 0; }
+  .chart { position: relative; width: 100%; }
+  .chart canvas { display: block; width: 100%; }
+  #curve { height: 170px; cursor: ew-resize; touch-action: none; }
+  .sliderrow { display: flex; align-items: center; gap: 6px; }
+  .sliderrow input { flex: 1; margin: 0; }
+  .expand { flex: none; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 15px; line-height: 1;
+            color: var(--text); background: var(--bg); border: 1px solid var(--line); transition: transform .2s; }
+  .expand[aria-expanded=true] { transform: rotate(180deg); background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .week { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .week[hidden] { display: none; }
+  .week .t { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+  #map { height: 190px; pointer-events: none; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); margin: 8px 0 2px; flex-wrap: wrap; }
+  .legend .grad { flex: 1; min-width: 120px; max-width: 260px; height: 9px; border-radius: 5px; }
+  .hatch { width: 14px; height: 10px; border-radius: 2px;
+           background: repeating-linear-gradient(45deg, rgba(128,128,128,.6) 0 3px, rgba(255,255,255,.4) 3px 5px); }
+  .best { font-size: 12.5px; margin-top: 6px; color: var(--muted); }
+
+  .nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  @media (max-width: 520px) { .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .num { background: var(--bg); border-radius: 10px; padding: 10px; }
+  .num .v { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .num .k { font-size: 12px; color: var(--muted); }
+  .num .p { font-size: 11.5px; margin-top: 2px; }
+  .up { color: var(--good); } .down { color: var(--muted); }
+  h3 { margin: 16px 0 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  .chip.good { border-color: var(--good); color: var(--good); }
+  .empty { color: var(--muted); font-size: 13px; }
+  details { margin-top: 16px; font-size: 13px; }
+  summary { cursor: pointer; color: var(--muted); }
+  details .chips { margin-top: 8px; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .status { font-size: 12px; color: var(--muted); text-align: right; margin-top: 8px; min-height: 18px; }
+  .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+         border-radius: 8px; padding: 5px 8px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+         white-space: nowrap; display: none; z-index: 2; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔥 Prédiction des tendances et de l'engagement sur les réseaux sociaux : Facebook</h1>
+  <main>
+    <!-- ------------------------------------------------ saisie -->
+    <section class="panel">
+      <textarea id="text" dir="auto" aria-label="Texte de la publication"
+                placeholder="Écrivez votre publication… (arabe, français, darija, emojis)"></textarea>
+      <div class="count" id="count">0 caractère</div>
+
+      <div class="field">
+        <div class="label"><span>Interactions habituelles par post sur votre page</span><b id="typVal">300</b></div>
+        <input id="typical" type="range" min="0" max="1000" step="1" aria-label="Interactions habituelles par post">
+        <div class="ticks"><span>10</span><span>100</span><span>1 000</span><span>10 000</span><span>100 000</span></div>
+      </div>
+
+      <div class="field">
+        <div class="label"><span>Date de publication</span><b id="dateVal"></b></div>
+        <div class="cal" role="group" aria-label="Calendrier de la date de publication">
+          <div class="cal-head">
+            <button type="button" id="calPrev" aria-label="Mois précédent">‹</button>
+            <b id="calTitle"></b>
+            <button type="button" id="calNext" aria-label="Mois suivant">›</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------ résultat -->
+    <section class="panel" aria-live="polite">
+      <div id="verdict" class="verdict">
+        <div class="big" id="verdictText">…</div>
+        <div class="sub" id="verdictSub">&nbsp;</div>
+        <div class="bar"><span id="bar"></span></div>
+      </div>
+
+      <div class="hourbox" aria-label="Interactions estimées selon l'heure de publication">
+        <div class="label">
+          <span>Interactions estimées selon l'heure</span>
+          <span class="right"><b id="hourVal">–</b><span class="tag" id="hourTag" hidden></span>
+            <button type="button" class="linkbtn" id="bestBtn" hidden>↺ meilleure heure</button></span>
+        </div>
+        <div class="chart"><canvas id="curve" aria-hidden="true"></canvas><div class="tip" id="tipCurve"></div></div>
+        <div class="sliderrow">
+          <input id="hour" type="range" min="0" max="23" step="1" value="12" aria-label="Heure de publication">
+          <button type="button" class="expand" id="expand" aria-expanded="false" aria-controls="week"
+                  title="Voir les 7 jours de la semaine">▾</button>
+        </div>
+        <div class="week" id="week" hidden>
+          <div class="t">Même texte, chaque heure des 7 jours à partir de la date choisie (aperçu, non modifiable)</div>
+          <div class="chart"><canvas id="map" aria-label="Carte des interactions estimées par jour et par heure"></canvas></div>
+          <div class="best" id="bestSlot"></div>
+        </div>
+        <div class="legend"><span id="lgMin">–</span><div class="grad" id="lgGrad"></div><span id="lgMax">–</span><span>interactions</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;margin-left:8px"><span class="hatch"></span>peu de données (peu fiable)</span></div>
+      </div>
+
+      <div class="nums">
+        <div class="num"><div class="v" id="nR">–</div><div class="k">réactions</div><div class="p" id="pR"></div></div>
+        <div class="num"><div class="v" id="nC">–</div><div class="k">commentaires</div><div class="p" id="pC"></div></div>
+        <div class="num"><div class="v" id="nS">–</div><div class="k">partages</div><div class="p" id="pS"></div></div>
+        <div class="num"><div class="v" id="nT">–</div><div class="k">interactions</div><div class="p" id="pT"></div></div>
+      </div>
+
+      <h3>Émotion</h3>
+      <div class="chips" id="emotions"></div>
+
+      <h3>Mots qui aident</h3>
+      <div class="chips" id="words"></div>
+
+      <details>
+        <summary>Détails</summary>
+        <div class="chips" id="signals"></div>
+        <p class="note" id="note"></p>
+      </details>
+      <div class="status" id="status">Chargement…</div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("fr-FR");
+const DEFAULT_TYPICAL = 300;
+let timer = null, ctrl = null, seq = 0;
+let res = null;              // dernière réponse /api/predict (contient les 24 heures du jour)
+let userHour = null;         // null = suit la meilleure heure ; sinon heure choisie au curseur
+let tm = null, mapTimer = null, mapCtrl = null, mapSeq = 0, mapStale = true;
+
+// ------------------------------------------------------------------ curseur des interactions habituelles
+const toTypical = v => Math.round(10 ** (1 + 4 * v / 1000));
+const toSlider = t => Math.round((Math.log10(t) - 1) / 4 * 1000);
+const roundNice = t => t < 100 ? Math.round(t / 5) * 5 : t < 1000 ? Math.round(t / 10) * 10 : t < 10000 ? Math.round(t / 100) * 100 : Math.round(t / 1000) * 1000;
+const typical = () => roundNice(toTypical(+$("typical").value));
+
+// ------------------------------------------------------------------ calendrier
+let selDate = "", calMonth = null;
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const parseIso = v => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+
+function renderCalendar() {
+  const first = calMonth, start = new Date(first); start.setDate(1 - (first.getDay() + 6) % 7);   // lundi
+  $("calTitle").textContent = first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
+  const cells = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"].map(t => Object.assign(document.createElement("div"), {className: "wd", textContent: t}));
+  const today = iso(new Date());
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const b = document.createElement("button"), v = iso(d);
+    b.type = "button"; b.textContent = d.getDate(); b.dataset.date = v;
+    b.setAttribute("aria-pressed", v === selDate);
+    b.setAttribute("aria-label", d.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", year: "numeric"}));
+    if (d.getMonth() !== first.getMonth()) b.classList.add("out");
+    if (v === today) b.classList.add("today");
+    cells.push(b);
+  }
+  $("calGrid").replaceChildren(...cells);
+  $("dateVal").textContent = parseIso(selDate).toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
+}
+function setDate(v) {
+  selDate = v;
+  const d = parseIso(v); calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  renderCalendar(); inputsChanged(0);
+}
+
+// ------------------------------------------------------------------ affichage
+function chip(text, cls = "") {
+  const s = document.createElement("span");
+  s.className = "chip " + cls; s.textContent = text; s.dir = "auto";
+  return s;
+}
+function fillChips(el, items, emptyText) {
+  el.replaceChildren(...(items.length ? items : [Object.assign(document.createElement("span"), {className: "empty", textContent: emptyText})]));
+}
+function pctLine(el, pct) {
+  const d = Math.round(pct - 100);
+  el.className = "p " + (d > 0 ? "up" : "down");
+  el.textContent = d === 0 ? "comme d'habitude" : `${d > 0 ? "+" : ""}${d} % vs habitude`;
+}
+const curHour = () => userHour ?? res.best_hour;
+
+// Partie qui dépend de l'heure : rendu instantané quand on déplace le curseur
+function renderHour() {
+  if (!res) return;
+  const h = curHour(), H = res.hours, low = H.low_data.includes(h), isBest = h === res.best_hour;
+  $("hour").value = h;
+  $("hourVal").textContent = `${h} h`;
+  $("hourTag").hidden = !(isBest || low);
+  $("hourTag").className = "tag" + (low ? " warn" : "");
+  $("hourTag").textContent = low ? "peu fiable" : "meilleure heure";
+  $("bestBtn").hidden = isBest;
+
+  $("verdict").classList.toggle("viral", H.viral[h]);
+  $("verdictText").textContent = H.viral[h] ? "🔥 Viral" : "Pas viral";
+  $("verdictSub").textContent = `À ${h} h : ${Math.round(H.p_viral[h] * 100)} % de chances de dépasser ${fmt(res.viral_needed)} interactions (${res.viral_multiplier}× l'habitude)`;
+  $("bar").style.width = Math.min(H.p_viral[h] * 100, 100) + "%";
+
+  $("nR").textContent = fmt(H.reactions[h]); pctLine($("pR"), H.pct.reactions[h]);
+  $("nC").textContent = fmt(H.comments[h]); pctLine($("pC"), H.pct.comments[h]);
+  $("nS").textContent = fmt(H.shares[h]); pctLine($("pS"), H.pct.shares[h]);
+  $("nT").textContent = fmt(H.interactions[h]); pctLine($("pT"), H.ratio[h] * 100);
+
+  const s = res.signals, items = [];
+  s.mots_cles.forEach(k => items.push(chip(k, "on")));
+  items.push(chip(s.mots + " mots"));
+  if (s.emojis) items.push(chip(s.emojis + " emoji" + (s.emojis > 1 ? "s" : "")));
+  if (s.hashtags) items.push(chip(s.hashtags + " hashtag" + (s.hashtags > 1 ? "s" : "")));
+  if (s.question) items.push(chip("Question au public"));
+  if (s.lien) items.push(chip("Lien externe"));
+  if (s.darija) items.push(chip("Darija (arabizi)"));
+  items.push(chip("Créneau : " + H.creneau[h]));
+  items.push(chip(s.periode));
+  $("signals").replaceChildren(...items);
+  drawCurve();
+}
+
+function render(r) {
+  res = r;
+  const em = r.emotion;
+  fillChips($("emotions"), [chip(em.label, em.dominant === "neutre" ? "" : "on"),
+    ...Object.keys(em.scores).filter(k => k !== em.label).map(k => chip(k))], "");
+  fillChips($("words"), r.words.plus.map(([w]) => chip(w, "good")),
+            $("text").value.trim() ? "Aucun mot de ce texte n'augmente l'engagement prévu." : "Commencez à écrire…");
+  renderHour();
+  $("status").textContent = `Prédit pour les 24 heures en ${r.ms} ms`;
+}
+
+async function predict() {
+  const my = ++seq;
+  if (ctrl) ctrl.abort();
+  ctrl = new AbortController();
+  try {
+    const r = await fetch("/api/predict", {
+      method: "POST", headers: {"Content-Type": "application/json"}, signal: ctrl.signal,
+      body: JSON.stringify({text: $("text").value, typical: typical(), when: `${selDate}T00:00`}),
+    });
+    if (!r.ok) throw new Error(r.statusText);
+    const out = await r.json();
+    if (my === seq) render(out);     // ignore les réponses d'une frappe déjà dépassée
+  } catch (e) {
+    if (e.name !== "AbortError") $("status").textContent = "Erreur : " + e.message;
+  }
+}
+
+function inputsChanged(delay = 120) {
+  const n = [...$("text").value].length;
+  $("count").textContent = n + (n > 1 ? " caractères" : " caractère");
+  clearTimeout(timer);
+  timer = setTimeout(predict, delay);
+  mapStale = true;
+  if (!$("week").hidden) scheduleMap(Math.max(delay, 450));
+}
+
+// ------------------------------------------------------------------ couleurs (bleu = bas, rouge = haut)
+const CMAP = [[0, [30, 27, 143]], [.15, [29, 78, 216]], [.32, [6, 182, 212]], [.48, [16, 185, 129]],
+              [.62, [163, 230, 53]], [.74, [250, 204, 21]], [.87, [249, 115, 22]], [1, [220, 38, 38]]];
+function color(t) {
+  t = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < CMAP.length; i++) {
+    const [t1, c1] = CMAP[i], [t0, c0] = CMAP[i - 1];
+    if (t <= t1) { const u = (t - t0) / (t1 - t0); return c0.map((v, k) => Math.round(v + u * (c1[k] - v))); }
+  }
+  return CMAP[CMAP.length - 1][1];
+}
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+$("lgGrad").style.background = `linear-gradient(90deg, ${CMAP.map(([t, c]) => `${rgb(c)} ${t * 100}%`).join(",")})`;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [ctx, w, h];
+}
+// Échelle de couleurs commune : jour choisi (+ semaine si elle est affichée)
+function colorRange() {
+  const all = [...res.hours.interactions, ...(tm && !$("week").hidden ? tm.interactions.flat() : [])];
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (hi - lo < 1e-6) { lo *= 0.95; hi = hi * 1.05 + 1; }
+  $("lgMin").textContent = fmt(lo); $("lgMax").textContent = fmt(hi);
+  return [lo, hi];
+}
+
+// Marges de la courbe : le curseur d'heure en dessous est aligné sur l'axe des heures
+const CP = {l: 44, r: 10, t: 10, b: 22};
+const THUMB = 8;   // demi-largeur du bouton du curseur
+
+function alignSlider() {
+  // le centre du bouton va de (marge gauche + THUMB) à (largeur - marge droite - THUMB)
+  const s = $("hour"), btn = $("expand").offsetWidth + 6;
+  s.style.marginLeft = (CP.l - THUMB) + "px";
+  s.style.marginRight = Math.max(0, CP.r - THUMB - btn) + "px";
+  $("curve")._btn = btn;
+}
+
+function drawCurve() {
+  const cv = $("curve"), [ctx, w, h] = setupCanvas(cv);
+  const vals = res.hours.interactions, [lo, hi] = colorRange(), dayLo = Math.min(...vals), dayHi = Math.max(...vals);
+  const span = Math.max(dayHi - dayLo, dayHi * 0.05, 1);
+  const yMax = dayHi + span * 0.25, yMin = Math.max(0, dayLo - span * 0.6);
+  const right = w - CP.r - (cv._btn || 36);             // l'axe s'arrête au-dessus de la fin du curseur
+  const X = i => CP.l + i * (right - CP.l) / 23, Y = v => CP.t + (1 - (v - yMin) / (yMax - yMin)) * (h - CP.t - CP.b);
+  ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = css("--muted"); ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+  for (let k = 0; k <= 3; k++) {
+    const v = yMin + k * (yMax - yMin) / 3, y = Y(v);
+    ctx.beginPath(); ctx.moveTo(CP.l, y); ctx.lineTo(right, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillText(fmt(v), CP.l - 6, y + 4);
+  }
+  ctx.textAlign = "center";
+  for (let i = 0; i < 24; i += 3) ctx.fillText(`${i}h`, X(i), h - 6);
+  const pts = vals.map((v, i) => [X(i), Y(v)]);          // courbe lissée (Catmull-Rom -> Bézier)
+  const path = new Path2D(); path.moveTo(...pts[0]);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    path.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+                       p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+  }
+  const area = new Path2D(path); area.lineTo(X(23), Y(yMin)); area.lineTo(X(0), Y(yMin)); area.closePath();
+  const g = ctx.createLinearGradient(0, Y(hi), 0, Y(lo));  // couleur = niveau d'interactions
+  for (let k = 0; k <= 10; k++) g.addColorStop(k / 10, rgb(color(1 - k / 10)));
+  ctx.fillStyle = g; ctx.globalAlpha = 0.85; ctx.fill(area); ctx.globalAlpha = 1;
+  ctx.strokeStyle = css("--text"); ctx.lineWidth = 1.6; ctx.stroke(path);
+  const cw = X(1) - X(0);
+  shadeLowData(ctx, res.hours.low_data, X(0) - cw / 2, cw, CP.t, h - CP.t - CP.b, CP.l, right);
+  const hs = curHour(), xs = X(hs), ys = Y(vals[hs]);    // heure du curseur
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(xs, CP.t); ctx.lineTo(xs, h - CP.b); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = css("--panel"); ctx.strokeStyle = css("--text"); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(xs, ys, 5, 0, 7); ctx.fill(); ctx.stroke();
+  cv._geom = {X, right};
+}
+
+// Carte statique des 7 jours (aucune interaction)
+function drawMap() {
+  if (!tm || $("week").hidden) return;
+  const cv = $("map"), [ctx, w, h] = setupCanvas(cv);
+  const P = {l: 64, r: 8, t: 4, b: 20}, D = tm.interactions.length, [lo, hi] = colorRange();
+  const iw = Math.max(1, Math.round(w - P.l - P.r)), ih = Math.max(1, Math.round(h - P.t - P.b));
+  const dpr = window.devicePixelRatio || 1, img = ctx.createImageData(Math.round(iw * dpr), Math.round(ih * dpr));
+  const V = tm.interactions;
+  for (let py = 0; py < img.height; py++) {            // interpolation bilinéaire -> carte lisse
+    const fy = Math.min(D - 1, Math.max(0, (py + .5) / img.height * D - .5)), y0 = Math.floor(fy), y1 = Math.min(D - 1, y0 + 1), ty = fy - y0;
+    for (let px = 0; px < img.width; px++) {
+      const fx = Math.min(23, Math.max(0, (px + .5) / img.width * 24 - .5)), x0 = Math.floor(fx), x1 = Math.min(23, x0 + 1), tx = fx - x0;
+      const v = (V[y0][x0] * (1 - tx) + V[y0][x1] * tx) * (1 - ty) + (V[y1][x0] * (1 - tx) + V[y1][x1] * tx) * ty;
+      const c = color((v - lo) / (hi - lo)), k = (py * img.width + px) * 4;
+      img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
+    }
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.putImageData(img, Math.round(P.l * dpr), Math.round(P.t * dpr)); ctx.restore();
+  ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = css("--muted"); ctx.textAlign = "right";
+  tm.days.forEach((d, i) => ctx.fillText(d, P.l - 6, P.t + (i + .5) * ih / D + 4));
+  ctx.textAlign = "center";
+  for (let i = 0; i < 24; i += 3) ctx.fillText(`${i}h`, P.l + (i + .5) * iw / 24, h - 5);
+  shadeLowData(ctx, tm.low_data_hours || [], P.l, iw / 24, P.t, ih, P.l, P.l + iw);
+
+  const low = new Set(tm.low_data_hours || []);
+  let bi = 0, bh = [...Array(24).keys()].find(x => !low.has(x)) ?? 0;
+  V.forEach((row, i) => row.forEach((v, x) => { if (!low.has(x) && v > V[bi][bh]) { bi = i; bh = x; } }));
+  $("bestSlot").textContent = `Meilleur créneau de la semaine : ${tm.days[bi]} à ${bh} h · ${fmt(V[bi][bh])} interactions · ` +
+    `${Math.round(tm.p_viral[bi][bh] * 100)} % viral` + (tm.periods[bi] !== "Période normale" ? ` (${tm.periods[bi]})` : "");
+}
+
+// Heures peu représentées dans les données : voile gris hachuré
+function shadeLowData(ctx, lowHours, x0, cw, top, height, xmin, xmax) {
+  const low = new Set(lowHours);
+  for (let hh = 0; hh < 24; hh++) {
+    if (!low.has(hh)) continue;
+    const xa = Math.max(xmin, x0 + hh * cw), xb = Math.min(xmax, x0 + (hh + 1) * cw);
+    if (xb <= xa) continue;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(xa, top, xb - xa + 0.5, height); ctx.clip();
+    ctx.fillStyle = "rgba(128,128,128,.55)"; ctx.fillRect(xa, top, xb - xa + 0.5, height);
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1;
+    for (let k = -height; k < xb - xa; k += 7) { ctx.beginPath(); ctx.moveTo(xa + k, top + height); ctx.lineTo(xa + k + height, top); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+
+async function fetchTimemap() {
+  const my = ++mapSeq;
+  if (mapCtrl) mapCtrl.abort();
+  mapCtrl = new AbortController();
+  try {
+    const r = await fetch("/api/timemap", {
+      method: "POST", headers: {"Content-Type": "application/json"}, signal: mapCtrl.signal,
+      body: JSON.stringify({text: $("text").value, typical: typical(), start: `${selDate}T00:00`, days: 7}),
+    });
+    if (!r.ok) throw new Error(r.statusText);
+    const out = await r.json();
+    if (my === mapSeq) { tm = out; mapStale = false; drawMap(); if (res) drawCurve(); }
+  } catch (e) { if (e.name !== "AbortError") $("bestSlot").textContent = "Carte indisponible : " + e.message; }
+}
+function scheduleMap(delay = 450) { clearTimeout(mapTimer); mapTimer = setTimeout(fetchTimemap, delay); }
+
+// ------------------------------------------------------------------ interactions avec la courbe et le curseur
+function setHour(h) {
+  if (!res) return;
+  h = Math.max(0, Math.min(23, h));
+  userHour = h === res.best_hour ? null : h;
+  renderHour();
+}
+function initHourControls() {
+  $("hour").addEventListener("input", () => setHour(+$("hour").value));
+  $("bestBtn").addEventListener("click", () => { userHour = null; renderHour(); });
+  const hourAt = e => { const g = $("curve")._geom; return Math.round((e.offsetX - g.X(0)) / (g.X(1) - g.X(0))); };
+  let drag = false;
+  $("curve").addEventListener("pointerdown", e => { if (!res) return; drag = true; $("curve").setPointerCapture(e.pointerId); setHour(hourAt(e)); });
+  $("curve").addEventListener("pointerup", () => drag = false);
+  $("curve").addEventListener("pointermove", e => {
+    if (!res) return;
+    const h = hourAt(e);
+    if (drag) setHour(h);
+    if (h < 0 || h > 23) { $("tipCurve").style.display = "none"; return; }
+    const H = res.hours, tip = $("tipCurve");
+    tip.innerHTML = `<b>${h} h</b> · ${fmt(H.interactions[h])} interactions · ${Math.round(H.p_viral[h] * 100)} % viral` +
+                    (H.low_data.includes(h) ? "<br><i>peu de posts à cette heure : peu fiable</i>" : "");
+    tip.style.display = "block";
+    tip.style.left = Math.min(Math.max(e.offsetX + 12, 0), $("curve").clientWidth - tip.offsetWidth - 4) + "px";
+    tip.style.top = Math.max(0, e.offsetY - 40) + "px";
+  });
+  $("curve").addEventListener("pointerleave", () => $("tipCurve").style.display = "none");
+  $("expand").addEventListener("click", () => {
+    const open = $("week").hidden;
+    $("week").hidden = !open;
+    $("expand").setAttribute("aria-expanded", open);
+    $("expand").title = open ? "Masquer la semaine" : "Voir les 7 jours de la semaine";
+    if (open) { if (mapStale || !tm) fetchTimemap(); else drawMap(); }
+    if (res) drawCurve();
+  });
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { alignSlider(); if (res) drawCurve(); drawMap(); }, 120); });
+}
+
+// ------------------------------------------------------------------ démarrage
+async function init() {
+  const now = new Date();
+  selDate = iso(now); calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  renderCalendar();
+  $("typical").value = toSlider(DEFAULT_TYPICAL);
+  $("typVal").textContent = fmt(typical());
+  alignSlider();
+
+  try {
+    const info = await (await fetch("/api/info")).json();
+    const cv = info.cv, f = k => `${cv[k][0].toFixed(2)} ± ${cv[k][1].toFixed(2)}`;
+    $("note").textContent =
+      `Modèle « ${info.best_model} », entraîné sur ${info.n_posts.toLocaleString("fr-FR")} publications de ${info.n_pages} pages. ` +
+      `Il ne voit que le texte, la date et vos interactions habituelles (jamais la page elle-même) ; ses prédictions sont en % de l'habitude, ramenées à votre page. ` +
+      `Validé sur 4 périodes futures : ROC AUC (viral) ${f("ROC AUC (viral)")}. Les nombres sont des ordres de grandeur.`;
+  } catch (e) { $("status").textContent = "Serveur injoignable"; return; }
+
+  initHourControls();
+  $("text").addEventListener("input", () => inputsChanged());
+  $("typical").addEventListener("input", () => { $("typVal").textContent = fmt(typical()); inputsChanged(150); });
+  $("calGrid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setDate(b.dataset.date); });
+  $("calPrev").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); });
+  $("calNext").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); });
+  inputsChanged(0);
+  $("text").focus();
+}
+init();
+</script>
+</body>
+</html>

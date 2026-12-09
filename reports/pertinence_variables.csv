@@ -1,0 +1,46 @@
+﻿,groupe,verdict,perte_auc,info_mutuelle_viral,spearman_engagement,p_value,posts_avec,taux_viral
+niveau habituel de la page,Niveau habituel,pertinente,0.1942,0.0666,-0.2013,0.0,,
+nb mots,Statistiques du texte,pertinente,0.0249,0.0101,0.0275,0.1013,,
+nb caractères,Statistiques du texte,pertinente,0.0184,0.0064,0.0299,0.0751,,
+émotion dominante,Émotions,pertinente,0.0132,,,,,
+question,Statistiques du texte,pertinente,0.0101,0.0001,0.0245,0.145,717.0,0.198
+jour de la semaine,Calendrier,pertinente,0.0076,0.003,0.0689,0.0,,
+nb hashtags,Statistiques du texte,pertinente,0.005,0.0073,0.0224,0.1823,,
+émotion : tristesse,Émotions,pertinente,0.0024,0.0023,0.0521,0.0019,,
+part d'arabe,Statistiques du texte,liée mais redondante,0.0058,0.0124,0.0624,0.0002,,
+émotion : peur,Émotions,liée mais redondante,0.0045,0.0004,-0.0358,0.0331,,
+mot-clé Aïd,Mots-clés,liée mais redondante,0.0034,0.0004,0.0377,0.0248,82.0,0.2561
+nb lignes,Statistiques du texte,liée mais redondante,0.0028,0.0087,0.0594,0.0004,,
+rentrée,Calendrier,liée mais redondante,0.0021,0.0009,0.0355,0.0344,205.0,0.2537
+heure (sin),Calendrier,liée mais redondante,0.0017,0.0059,-0.0465,0.0056,,
+mois,Calendrier,liée mais redondante,0.0014,0.0113,0.0412,0.0142,,
+heure,Calendrier,liée mais redondante,0.0009,0.0176,0.038,0.0236,,
+fête nationale,Calendrier,liée mais redondante,0.0007,0.0003,-0.0488,0.0037,79.0,0.1266
+nb emojis,Statistiques du texte,liée mais redondante,0.0005,0.0053,-0.0375,0.0256,,
+été,Calendrier,liée mais redondante,0.0003,0.0028,-0.0675,0.0001,630.0,0.1254
+mot-clé sport,Mots-clés,liée mais redondante,-0.0001,0.0009,0.0436,0.0094,68.0,0.3088
+vacances scolaires,Calendrier,liée mais redondante,-0.0002,0.0006,-0.0338,0.0445,378.0,0.1481
+fête religieuse,Calendrier,liée mais redondante,-0.0002,0.0008,-0.0344,0.0408,69.0,0.087
+émotion : amour,Émotions,liée mais redondante,-0.0003,0.0108,0.0076,0.6525,,
+heure de pointe,Calendrier,liée mais redondante,-0.0016,0.005,0.0466,0.0055,1063.0,0.2465
+week-end,Calendrier,liée mais redondante,-0.002,0.0009,0.0384,0.0222,730.0,0.2192
+créneau horaire,Calendrier,peu ou pas pertinente,0.0041,,,,,
+émotion : joie,Émotions,peu ou pas pertinente,0.004,0.0087,-0.0091,0.5876,,
+Aïd,Calendrier,peu ou pas pertinente,0.0012,0.0002,-0.0214,0.2028,103.0,0.1456
+mot-clé concours,Mots-clés,peu ou pas pertinente,0.0008,0.0006,-0.0223,0.1843,455.0,0.222
+mot-clé promo,Mots-clés,peu ou pas pertinente,0.0008,0.0,-0.0002,0.9891,315.0,0.181
+soldes,Calendrier,peu ou pas pertinente,0.0006,0.0003,-0.0057,0.734,715.0,0.1664
+nb mentions,Statistiques du texte,peu ou pas pertinente,0.0005,0.0001,-0.0177,0.2912,,
+émotion : surprise,Émotions,peu ou pas pertinente,0.0004,0.0,0.0015,0.9282,,
+Ramadan,Calendrier,peu ou pas pertinente,0.0002,0.0006,0.0269,0.1091,215.0,0.2419
+exclamation,Statistiques du texte,peu ou pas pertinente,0.0002,0.0,-0.0147,0.3817,557.0,0.1849
+mot-clé Ramadan,Mots-clés,peu ou pas pertinente,0.0001,0.0002,0.008,0.6347,194.0,0.2165
+émotion : colere,Émotions,peu ou pas pertinente,0.0001,0.0004,-0.002,0.9057,,
+nouvel an,Calendrier,peu ou pas pertinente,0.0,0.0005,-0.0235,0.1621,39.0,0.0769
+darija (arabizi),Statistiques du texte,peu ou pas pertinente,-0.0001,0.0,-0.0061,0.7166,188.0,0.1968
+examens (bac),Calendrier,peu ou pas pertinente,-0.0003,0.0011,0.0024,0.8863,212.0,0.1179
+heure (cos),Calendrier,peu ou pas pertinente,-0.0005,0.0083,0.0292,0.0827,,
+part de majuscules,Statistiques du texte,peu ou pas pertinente,-0.0009,0.0,-0.0151,0.3693,,
+lien,Statistiques du texte,peu ou pas pertinente,-0.001,0.0002,-0.0168,0.3178,571.0,0.2032
+mot-clé urgent,Mots-clés,trop rare pour juger,0.0004,0.0001,0.0106,0.5282,11.0,0.2727
+Saint-Valentin,Calendrier,trop rare pour juger,-0.0001,0.001,0.0023,0.8889,17.0,0.0
